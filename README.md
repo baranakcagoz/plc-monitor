@@ -48,6 +48,59 @@ Enable uploads with `--send`, `--server-url` and `--product-id`. The endpoint ac
 python monitor.py --help
 ```
 
+## Linux service
+
+On Raspberry Pi OS or another Debian-based system, run the following from the repository directory for the initial installation:
+
+```bash
+sudo apt install python3-venv curl sqlite3
+sudo useradd --system --user-group --no-create-home --shell /usr/sbin/nologin plc-monitor
+sudo install -d /opt/plc-monitor
+sudo install -m 0644 monitor.py requirements.txt scripts/monitor-commands.sh /opt/plc-monitor/
+sudo python3 -m venv /opt/plc-monitor/.venv
+sudo /opt/plc-monitor/.venv/bin/pip install -r /opt/plc-monitor/requirements.txt
+sudo install -m 0644 config/plc-monitor.service /etc/systemd/system/
+sudo install -m 0600 config/plc-monitor.env.example /etc/plc-monitor.env
+```
+
+Set your PLC connection and data-block values in the environment file before starting the service:
+
+```bash
+sudoedit /etc/plc-monitor.env
+```
+
+Add the upload arguments to `MONITOR_ARGS` only when the server configuration is ready. The service runs under a dedicated Linux account and stores its database at `/var/lib/plc-monitor/buffer.db`.
+
+Enable the service to start automatically at boot:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now plc-monitor.service
+```
+
+### Monitoring commands
+
+Load the commands in your current Bash session:
+
+```bash
+source /opt/plc-monitor/monitor-commands.sh
+```
+
+To make them available in new terminals, add that line to your `~/.bashrc`.
+
+| Command | Description |
+| --- | --- |
+| `monitor-live` | Follow live service logs |
+| `monitor-status` | Check the service status |
+| `monitor-logs` | Show the last 100 log entries |
+| `monitor-errors` | Show warnings and errors from recent logs |
+| `monitor-buffer` | Show the pending count and up to 20 buffered measurements |
+| `monitor-start` | Start the service |
+| `monitor-stop` | Stop the service |
+| `monitor-restart` | Restart the service |
+
+These commands require sudo access. Press Ctrl+C to exit the live log view; the service keeps running.
+
 ## Tests
 
 ```bash
@@ -55,6 +108,12 @@ python -m unittest discover -s tests -v
 ```
 
 The test suite covers S7 decoding, database persistence, counter changes, reconnection and server responses using simulated connections.
+
+Check the Bash monitoring commands:
+
+```bash
+bash tests/test_monitor_commands.sh
+```
 
 ## Operation
 

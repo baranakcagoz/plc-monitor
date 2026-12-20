@@ -1,0 +1,21 @@
+[Unit]
+Description=PLC Monitoring
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=plc-monitor
+Group=plc-monitor
+WorkingDirectory=/opt/plc-monitor
+EnvironmentFile=/etc/plc-monitor.env
+StateDirectory=plc-monitor
+StateDirectoryMode=0750
+ExecStart=/opt/plc-monitor/.venv/bin/python -u /opt/plc-monitor/monitor.py --buffer /var/lib/plc-monitor/buffer.db $MONITOR_ARGS
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
